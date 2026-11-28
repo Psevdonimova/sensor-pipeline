@@ -1,5 +1,7 @@
 package de.tkalenko.simulator;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -14,6 +16,7 @@ public class SensorSimulator {
     private final KafkaTemplate<String, Measurement> kafka;
     private final int sensorCount;
     private final Random random = new Random();
+    private static final Logger log = LoggerFactory.getLogger(SensorSimulator.class);
 
     public SensorSimulator(KafkaTemplate<String, Measurement> kafka,
                            @Value("${simulator.sensor-count:10}") int sensorCount) {
@@ -25,8 +28,12 @@ public class SensorSimulator {
     public void sendMeasurements() {
         for (int i = 1; i <= sensorCount; i++) {
             String sensorId = "sensor-%02d".formatted(i);
-            kafka.send("measurements", sensorId, new Measurement(sensorId, nextValue(), Instant.now()));
-        }
+            kafka.send("measurements", sensorId, new Measurement(sensorId, nextValue(), Instant.now()))
+                    .whenComplete((result, error) -> {
+                        if (error != null) {
+                            log.warn("Could not send measurement for {}", sensorId, error);
+                        }
+                    });        }
     }
 
     private double nextValue() {
