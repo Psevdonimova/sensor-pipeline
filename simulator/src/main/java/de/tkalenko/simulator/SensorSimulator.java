@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.Random;
+import java.util.UUID;
 
 @Component
 public class SensorSimulator {
@@ -28,7 +29,7 @@ public class SensorSimulator {
     public void sendMeasurements() {
         for (int i = 1; i <= sensorCount; i++) {
             String sensorId = "sensor-%02d".formatted(i);
-            kafka.send("measurements", sensorId, new Measurement(sensorId, nextValue(), Instant.now()))
+            kafka.send("measurements", sensorId, new Measurement(UUID.randomUUID().toString(), sensorId, nextValue(), Instant.now()))
                     .whenComplete((result, error) -> {
                         if (error != null) {
                             log.warn("Could not send measurement for {}", sensorId, error);

@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: processor
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sensors}
+    username: ${DB_USER:app}
+    password: ${DB_PASSWORD:app}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: processor
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: de.tkalenko.processor.Measurement
+        spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+pipeline:
+  alert-threshold: 35.0
+  validation:
+    min-value: -50
+    max-value: 100
+  retry:
+    interval: PT1S
+    max-attempts: 2
+  topic-partitions: 3
+  archive:
+    window: PT5M
+    check-interval: PT1M
+    bucket: raw-measurements
+
+s3:
+  endpoint: ${S3_ENDPOINT:http://localhost:8333}
+  region: us-east-1
+  access-key: ${S3_ACCESS_KEY:app}
+  secret-key: ${S3_SECRET_KEY:app-secret}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
